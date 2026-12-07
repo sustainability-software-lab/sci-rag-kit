@@ -225,6 +225,12 @@ jobs:
           path: site/
           if-no-files-found: error
           retention-days: 7
+      - name: Wait for documentation preview artifact to propagate
+        # Work around eventual consistency in GitHub's artifact service when
+        # upload-artifact and download-artifact run back to back in one job
+        # (actions/download-artifact#505).
+        if: github.event_name == 'pull_request'
+        run: sleep 15
       - name: Download the documentation preview without publishing
         if: github.event_name == 'pull_request'
         uses: actions/download-artifact@v8
