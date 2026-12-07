@@ -6,11 +6,33 @@ Notable changes to sci-rag-kit. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Grounded `strict` and `synthesis` answer modes (`DomainConfig.answer`).** Domains
+  and callers can select `strict` (default, `domain/prompts/answer.md`) or `synthesis`
+  (`domain/prompts/answer_synthesis.md`) with independent per-mode `top_k` and
+  `max_per_document` defaults across CLI, REST, MCP, and `sci-rag eval answers`.
+- **Deterministic per-document diversity (`max_per_document`).** Added to
+  `Retriever.retrieve`, `POST /v1/query`, `POST /v1/answer`, MCP `search_corpus` and
+  `answer_question`, and `sci-rag eval retrieval --max-per-document` with a content-free
+  `diversify` stage trace. Pass `0` to disable any domain cap explicitly.
+- **Rewrite-only chat follow-up history (`history` on `POST /v1/answer`).** Resolves
+  follow-up references into `standalone_query` using the `extraction` model under an
+  8-second timeout without passing prior assistant text into the answer generation prompt.
+- **Answer evaluation config provenance.** `sci-rag eval answers` stamps resolved
+  `{mode, top_k, max_per_document, max_tokens, compression}` into report `config`, and
+  `sci-rag eval diff` warns when compared answer reports used different configurations.
+
 ### Changed
 
 - **Generated conda projects and their compatibility harness now use
   setup-miniconda v4.** Both surfaces use the action's canonical
   `auto-activate` input.
+- **Default answer output budget increased to `8192` tokens** (`DEFAULT_ANSWER_MAX_TOKENS`)
+  to prevent reasoning models from truncating multi-source answers while keeping the REST
+  ceiling at `8192`.
+- **`AnswerRequest.top_k` is now optional (`int | None = None`)** so callers omitting
+  `top_k` inherit the active mode's `domain.yaml` default (`8` unless configured).
 
 ## [0.5.0] - 2026-09-03
 
