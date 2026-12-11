@@ -119,7 +119,9 @@ event: done                data: {"finish_reason": "stop"}
 An `error` event (`code`, `message`) replaces the tail on failure.
 
 **JSON.** `"stream": false` returns one body: `answer`, `model`,
-`citations` (with a `cited` flag per source), `traces`,
+`citations` (with a `cited` flag per source, plus `doi`, HTTP(S)-only
+`source_ref`, and a license-gated `excerpt` omitted for `restricted` and
+`unknown` documents), `traces`,
 `degraded_stages`, measured `prompt_tokens_before` and
 `prompt_tokens_after`, plus compression failure and dropped-source counts.
 

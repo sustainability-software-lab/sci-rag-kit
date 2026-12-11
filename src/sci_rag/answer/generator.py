@@ -34,6 +34,44 @@ from .compress import SnippetCompressor
 log = structlog.get_logger(__name__)
 
 _CITATION_RE = re.compile(r"\[(\d+)\]")
+_EXCERPT_ALLOWED_LICENSES = frozenset({"public", "open_commercial", "open_noncommercial"})
+_DEFAULT_EXCERPT_CHARS = 360
+
+
+def _public_source_ref(source_ref: str | None) -> str | None:
+    """Return ``source_ref`` only when it is an HTTP(S) URL, never a local filesystem path."""
+    if not source_ref:
+        return None
+    cleaned = source_ref.strip()
+    if cleaned.lower().startswith(("http://", "https://")):
+        return cleaned
+    return None
+
+
+def _citation_excerpt(
+    content: str | None,
+    license_class: str | None,
+    *,
+    max_chars: int = _DEFAULT_EXCERPT_CHARS,
+) -> str | None:
+    """Return a clean, bounded passage excerpt only for redistribution-safe sources.
+
+    Restricted and unknown license classes return None so verbatim chunk text
+    is never emitted in citation payloads without explicit rights clearance.
+    """
+    if (license_class or "").strip().lower() not in _EXCERPT_ALLOWED_LICENSES:
+        return None
+    if not content:
+        return None
+    collapsed = " ".join(content.split())
+    if not collapsed:
+        return None
+    if len(collapsed) <= max_chars:
+        return collapsed
+    cutoff = collapsed.rfind(" ", 0, max_chars)
+    if cutoff < max_chars // 2:
+        cutoff = max_chars
+    return collapsed[:cutoff].rstrip(" ,;:") + "..."
 
 
 @dataclass
@@ -47,6 +85,9 @@ class SourceCitation:
     chunk_id: str | None
     section_path: str | None
     cited: bool = False
+    excerpt: str | None = None
+    doi: str | None = None
+    source_ref: str | None = None
 
 
 @dataclass
@@ -286,6 +327,9 @@ class AnswerEngine:
                 document_id=item.document_id,
                 chunk_id=item.id if item.kind == "chunk" else None,
                 section_path=item.section_path,
+                excerpt=_citation_excerpt(item.content, item.license_class),
+                doi=item.doi,
+                source_ref=_public_source_ref(item.source_ref),
             )
             for i, item in enumerate(prompt_retrieval.items, start=1)
         ]
@@ -329,6 +373,9 @@ class AnswerEngine:
                         "chunk_id": s.chunk_id,
                         "section_path": s.section_path,
                         "cited": s.cited,
+                        "excerpt": s.excerpt,
+                        "doi": s.doi,
+                        "source_ref": s.source_ref,
                     }
                     for s in sources
                 ],
