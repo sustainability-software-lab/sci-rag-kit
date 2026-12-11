@@ -120,6 +120,13 @@ class Settings(BaseSettings):
     # --- Paths --------------------------------------------------------------
     domain_dir: Path = Path("domain")
     data_dir: Path = Path("data")
+    image_bucket: str | None = None
+    image_dir: Path = Path("data/processed/images")
+    extract_figures: bool = False
+    # Withhold figure PNGs and image_url links from license-scoped callers by
+    # default (fail-closed against third-party reprinted panels inside
+    # open-access review articles).
+    allow_external_figures: bool = False
 
     # --- Server -------------------------------------------------------------
     server_host: str = "127.0.0.1"

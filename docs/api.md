@@ -133,6 +133,10 @@ Known retracted documents are excluded from answers by default. The flag comes f
 
 ### GET /v1/documents and GET /v1/documents/{id}
 
+### GET /v1/figures/{figure_id}/image
+
+Requires `corpus:read`. Returns the PNG bytes for an extracted figure (`Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`). Accepts optional `license_classes` query filters; returns `404 figure_not_found` when the figure is out of scope or withheld by `SCI_RAG_ALLOW_EXTERNAL_FIGURES=false`, and `502 figure_storage_error` if backing storage fails. Retrieved hits and citations carry `is_figure`, `figure_id`, `figure_label`, `page_number`, and (on REST when allowed) `image_url`.
+
 The corpus catalog (scope `corpus:read`): paginated summaries with title, source, license class, authors, and counts. Filters: `search` (title substring), `source`, `license_class`. The detail view adds the formatted citation, source ref, and chunk previews.
 
 ### GET /v1/status, GET /health, GET /v1/corpus-manifest

@@ -202,7 +202,7 @@ resource "google_storage_bucket" "corpus" {
 
 resource "google_storage_bucket_iam_member" "corpus_access" {
   bucket = google_storage_bucket.corpus.name
-  role   = "roles/storage.objectViewer"
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.runtime.email}"
 }
 
@@ -250,6 +250,10 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "SCI_RAG_GCP_LOCATION"
         value = var.model_location
+      }
+      env {
+        name  = "SCI_RAG_IMAGE_BUCKET"
+        value = google_storage_bucket.corpus.name
       }
 
       volume_mounts {
@@ -337,6 +341,10 @@ resource "google_cloud_run_v2_job" "ops" {
         env {
           name  = "SCI_RAG_GCP_LOCATION"
           value = var.model_location
+        }
+        env {
+          name  = "SCI_RAG_IMAGE_BUCKET"
+          value = google_storage_bucket.corpus.name
         }
 
         volume_mounts {
