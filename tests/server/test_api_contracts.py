@@ -188,7 +188,23 @@ async def test_documents_catalog_and_detail(client) -> None:  # type: ignore[no-
     assert detail.status_code == 200
     detail_body = detail.json()
     assert detail_body["chunks"], "expected chunk previews"
+    assert detail_body["previews_restricted"] is False
     assert detail_body["formatted_citation"]
+
+    gated = await client.get(
+        f"/v1/documents/{document['id']}", params={"license_classes": "restricted"}
+    )
+    assert gated.status_code == 200
+    gated_body = gated.json()
+    assert gated_body["chunks"] == []
+    assert gated_body["previews_restricted"] is True
+
+    allowed = await client.get(
+        f"/v1/documents/{document['id']}", params={"license_classes": "public,open_commercial"}
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["chunks"]
+    assert allowed.json()["previews_restricted"] is False
 
     missing = await client.get("/v1/documents/doesnotexist")
     assert missing.status_code == 404

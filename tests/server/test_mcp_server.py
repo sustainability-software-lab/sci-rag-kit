@@ -77,6 +77,16 @@ async def test_agent_smoke_every_tool(service, demo_compression_enabled) -> None
     document = _payload(await mcp.call_tool("get_document", {"document_id": top["document_id"]}))
     assert document["title"].startswith("Colusa Basin")
     assert document["chunks"]
+    assert document["previews_restricted"] is False
+
+    gated_document = _payload(
+        await mcp.call_tool(
+            "get_document",
+            {"document_id": top["document_id"], "license_classes": ["restricted"]},
+        )
+    )
+    assert gated_document["chunks"] == []
+    assert gated_document["previews_restricted"] is True
 
     citation_graph = _payload(
         await mcp.call_tool("get_citations", {"document_id": top["document_id"]})

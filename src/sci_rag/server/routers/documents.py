@@ -7,6 +7,8 @@ metadata; the detail view previews its chunks.
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import APIRouter, Query, Request
 
 from sci_rag.db.models import Chunk, Document
@@ -62,16 +64,32 @@ async def list_documents(
 async def get_document(
     document_id: str,
     request: Request,
+    license_classes: Annotated[
+        list[str] | None,
+        Query(
+            description=(
+                "Optional exact-match license allowlist (repeatable or comma-separated); "
+                "chunk previews are withheld when the document's license_class is outside it, "
+                "and an empty value (?license_classes=) fails closed."
+            ),
+        ),
+    ] = None,
     auth: AuthContext = require_scopes("corpus:read"),
 ) -> DocumentDetail:
     service: RagService = request.app.state.service
-    document, chunks = await service.get_document(document_id)
+    allowed: list[str] | None = None
+    if license_classes is not None:
+        allowed = [part for item in license_classes for part in item.split(",") if part]
+    document, chunks, previews_restricted = await service.get_document_detail(
+        document_id, license_classes=allowed
+    )
     return DocumentDetail(
         **_summary(document).model_dump(),
         source_ref=document.source_ref,
         formatted_citation=document.formatted_citation,
         page_count=document.page_count,
         chunks=[_preview(chunk) for chunk in chunks],
+        previews_restricted=previews_restricted,
     )
 
 

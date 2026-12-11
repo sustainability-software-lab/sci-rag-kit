@@ -194,13 +194,30 @@ class RagService:
             )
         return list(rows), int(total or 0)
 
-    async def get_document(
-        self, document_id: str, *, preview_chunks: int = 8, preview_chars: int = 240
-    ) -> tuple[Document, list[Chunk]]:
+    async def get_document_detail(
+        self,
+        document_id: str,
+        *,
+        preview_chunks: int = 8,
+        preview_chars: int = 240,
+        license_classes: list[str] | None = None,
+    ) -> tuple[Document, list[Chunk], bool]:
+        """Return a document, its license-gated chunk previews, and whether previews were withheld.
+
+        Uses the same exact-match ``license_class`` check as ``ScopeFilter`` so
+        retrieval and document-preview rights boundaries never disagree. A
+        ``None`` allowlist preserves the open default; any non-None allowlist
+        (including ``[]``) fails closed when ``document.license_class`` is not
+        an exact member.
+        """
         async with self.session_factory() as session:
             document = await session.get(Document, document_id)
             if document is None:
                 raise ApiError(404, "document_not_found", "No such document", document_id)
+            if license_classes is not None:
+                doc_license = document.license_class or ""
+                if doc_license not in set(license_classes):
+                    return document, [], True
             chunks = (
                 (
                     await session.execute(
@@ -213,7 +230,23 @@ class RagService:
                 .scalars()
                 .all()
             )
-        return document, list(chunks)
+        return document, list(chunks), False
+
+    async def get_document(
+        self,
+        document_id: str,
+        *,
+        preview_chunks: int = 8,
+        preview_chars: int = 240,
+        license_classes: list[str] | None = None,
+    ) -> tuple[Document, list[Chunk]]:
+        document, chunks, _ = await self.get_document_detail(
+            document_id,
+            preview_chunks=preview_chunks,
+            preview_chars=preview_chars,
+            license_classes=license_classes,
+        )
+        return document, chunks
 
     async def get_citations(self, document_id: str) -> dict[str, Any]:
         """Return resolved and unresolved references in both directions."""

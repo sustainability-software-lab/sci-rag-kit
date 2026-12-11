@@ -133,7 +133,7 @@ Known retracted documents are excluded from answers by default. The flag comes f
 
 ### GET /v1/documents and GET /v1/documents/{id}
 
-The corpus catalog (scope `corpus:read`): paginated summaries with title, source, license class, authors, and counts. Filters: `search` (title substring), `source`, `license_class`. The detail view adds the formatted citation, source ref, and chunk previews.
+The corpus catalog (scope `corpus:read`): paginated summaries with title, source, license class, authors, and counts. Filters: `search` (title substring), `source`, `license_class`. The detail view adds the formatted citation, source ref, and chunk previews. Pass `license_classes` (repeatable `?license_classes=public&license_classes=open_commercial` or comma-separated `?license_classes=public,open_commercial`) to `GET /v1/documents/{id}` to withhold chunk previews when the document's `license_class` is not an exact match in the allowlist (matching `/v1/query` and `/v1/answer` scope semantics). When withheld, the endpoint returns `200` with bibliographic metadata intact, an empty `chunks` list without querying chunk rows, and `previews_restricted: true`. Passing an empty allowlist (`?license_classes=`) fails closed.
 
 ### GET /v1/status, GET /health, GET /v1/corpus-manifest
 
@@ -152,7 +152,7 @@ The eight tools:
 |------|-----------|
 | `search_corpus(query, top_k, deep, license_classes, year_min, year_max, journals)` | get ranked evidence chunks to reason over yourself |
 | `answer_question(query, top_k, license_classes)` | get a grounded answer with numbered citations |
-| `get_document(document_id)` | inspect a cited source: metadata, license, chunk previews |
+| `get_document(document_id, license_classes)` | inspect a cited source: metadata, license, license-gated chunk previews, and `previews_restricted` |
 | `get_citations(document_id)` | follow its references and the corpus documents that cite it |
 | `search_entities(name_contains, entity_type, limit)` | find knowledge-graph entities by name |
 | `get_entity_relationships(entity_name)` | see every stated relationship of an entity, with evidence quotes |
